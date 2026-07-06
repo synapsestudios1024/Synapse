@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>오목 온라인</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Fonts 탑재 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700;900&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="app">
+        <!-- 배경음악은 Web Audio API로 생성 -->
+
+        <!-- 배경 장식용 그라디언트 블러 오브제 -->
+        <div class="bg-glow bg-glow-1"></div>
+        <div class="bg-glow bg-glow-2"></div>
+
+        <!-- 1) 로비 화면 -->
+        <section id="screen-lobby" class="screen active">
+            <div class="lobby-container">
+                <h1 class="game-title">OMOK<br><span>ONLINE</span></h1>
+                
+                <div class="lobby-actions">
+                    <button id="btn-play-trigger" class="btn btn-primary btn-shine">플레이 하기</button>
+                </div>
+
+                <!-- 계정 정보 및 설정 -->
+                <div class="profile-card">
+                    <div class="profile-info">
+                        <span class="label">내 계정</span>
+                        <div class="name-wrapper">
+                            <span id="display-username">USER_0000</span>
+                            <button id="btn-edit-name" class="btn-icon" title="이름 변경">✏️</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 이름 변경 모달 -->
+            <div id="modal-name" class="modal-overlay">
+                <div class="modal-content">
+                    <h3>사용자 이름 변경</h3>
+                    <input type="text" id="input-username" maxlength="12" placeholder="새 이름을 입력하세요">
+                    <div class="modal-buttons">
+                        <button id="btn-name-cancel" class="btn btn-secondary">취소</button>
+                        <button id="btn-name-save" class="btn btn-primary">저장</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2) 준비 화면 -->
+        <section id="screen-setup" class="screen">
+            <div class="setup-container">
+                <button id="btn-setup-back" class="btn-back">← 뒤로가기</button>
+                
+                <!-- 선택 메뉴 (대분류) -->
+                 <div id="setup-menu" class="setup-sub-screen active">
+                     <h2>게임 방식 선택</h2>
+                     <div class="setup-options" style="display: flex; flex-direction: column; gap: 12px; width: 100%;">
+                         <button id="btn-mode-online" class="btn btn-primary">온라인 매칭</button>
+                         <button id="btn-mode-offline" class="btn btn-secondary">오프라인 대국</button>
+                     </div>
+                 </div>
+
+                 <!-- 온라인 세부 선택 메뉴 -->
+                 <div id="setup-online-choice" class="setup-sub-screen">
+                     <h2>온라인 플레이</h2>
+                     <div class="setup-options" style="display: flex; flex-direction: column; gap: 12px; width: 100%;">
+                         <button id="btn-create-room" class="btn btn-primary">방 만들기</button>
+                         <button id="btn-join-room-trigger" class="btn btn-secondary">방 들어가기</button>
+                     </div>
+                 </div>
+
+                <!-- 방 만들기 대기 화면 -->
+                <div id="setup-create" class="setup-sub-screen">
+                    <h2>방 대기 중</h2>
+                    <p class="description">상대방에게 아래의 6자리 PIN 코드를 공유하세요.</p>
+                    <div class="pin-display" id="display-pin-code">000000</div>
+                    <div class="loading-spinner"></div>
+                    <p class="status-text">상대방의 입장을 기다리고 있습니다...</p>
+                </div>
+
+                <!-- 방 들어가기 입력 화면 -->
+                <div id="setup-join" class="setup-sub-screen">
+                    <h2>방 참가하기</h2>
+                    <p class="description">공유받은 6자리 PIN 코드를 입력하세요.</p>
+                    <input type="text" id="input-pin-code" class="pin-input" maxlength="6" pattern="[0-9]*" inputmode="numeric" placeholder="••••••">
+                    <button id="btn-join-room" class="btn btn-primary">입장하기</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3) 플레이 화면 -->
+        <section id="screen-game" class="screen">
+            <div class="game-container">
+                <!-- 상단: 상대방 정보 -->
+                <div class="player-bar opponent-bar">
+                    <div class="player-info">
+                        <span class="stone-indicator white" id="opponent-stone-color"></span>
+                        <span class="player-name" id="opponent-name">상대 대기중</span>
+                    </div>
+                    <div class="player-score" id="opponent-score">승 0 무 0 패 0</div>
+                </div>
+                <!-- 상대방 차례 타이머 -->
+                <div class="timer-bar-container" id="timer-container-opponent" style="display:none">
+                    <div id="timer-bar-opponent" class="timer-bar"></div>
+                </div>
+
+                <!-- 메인 오목판 영역 -->
+                <div class="board-wrapper">
+                    <div id="omok-board" class="omok-board">
+                        <canvas id="board-canvas"></canvas>
+                    </div>
+                </div>
+
+                <!-- 하단: 내 정보 및 착수 제어 -->
+                <div class="game-footer">
+                    <div class="player-bar self-bar">
+                        <div class="player-info">
+                            <span class="stone-indicator black" id="self-stone-color"></span>
+                            <span class="player-name" id="self-name">나</span>
+                        </div>
+                        <div class="player-score" id="self-score">승 0 무 0 패 0</div>
+                    </div>
+                    <!-- 내 차례 타이머 -->
+                    <div class="timer-bar-container" id="timer-container-self" style="display:none">
+                        <div id="timer-bar-self" class="timer-bar"></div>
+                    </div>
+
+                    <!-- 조작 영역 -->
+                    <div class="controls-panel">
+                        <button id="btn-place-stone" class="btn btn-primary btn-shine" disabled>착수</button>
+                        <button id="btn-leave-game" class="btn btn-danger">기권 / 나가기</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4) 게임 종료 승패 레이어 -->
+        <div id="screen-gameover" class="gameover-overlay">
+            <div class="gameover-box">
+                <h2 id="gameover-title">VICTORY</h2>
+                <p id="gameover-message">축하합니다! 오목을 완성했습니다.</p>
+                <div class="gameover-buttons">
+                    <button id="btn-go-lobby" class="btn btn-primary">로비로 돌아가기</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 오디오 컨트롤 플로팅 버튼 -->
+        <button id="btn-toggle-bgm" class="btn-audio" title="배경음악 켜기/끄기">🎵</button>
+
+        <!-- 저작권 표시 -->
+        <div class="copyright">© 2026 Minsung Kim</div>
+    </div>
+
+    <!-- 로직 스크립트 연결 -->
+    <script src="app.js"></script>
+</body>
+</html>
